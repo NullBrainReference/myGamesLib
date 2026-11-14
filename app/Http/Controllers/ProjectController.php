@@ -36,7 +36,7 @@ class ProjectController extends Controller
                   });
             });
         }
-        $projects = $query->paginate(10)->withQueryString();
+        $projects = $query->paginate(50)->withQueryString();
 
         return view('projects.index', compact('projects'));
     }
