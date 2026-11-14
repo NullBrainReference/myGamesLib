@@ -211,11 +211,14 @@ Route::middleware(['auth'])->group(function () {
 Route::get('/library/user/{id}', [LibraryController::class, 'userLibrary'])->name('library.user');
 Route::get('/library', [LibraryController::class, 'index'])->name('library');
 
+
 Route::middleware(['auth', 'logout.banned'])->group(function () {
     Route::post('/library/{id}/add', [LibraryController::class, 'add'])
         ->where('id', '[0-9]+')
         ->name('library.add');
     Route::delete('/library/remove/{game}', [LibraryController::class, 'remove'])->name('library.remove');
+    Route::patch('/library/{game}/hours', [LibraryController::class, 'updateHours'])
+        ->name('library.updateHours');
 });
 
 Route::get('/forum', [ThreadController::class, 'forum'])->name('forum');

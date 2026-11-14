@@ -4,7 +4,7 @@
 
 @section('content')
     <main class="container my-4" x-data="{ viewMode: localStorage.getItem('library_view') || 'grid' }">
-        
+
         <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
             <h2 class="h4 fw-bold text-gray-900 mb-0">My Library</h2>
             
@@ -53,7 +53,7 @@
                         <div class="d-flex gap-4 me-10">
                             <div class="w-20 text-center">Type</div>
                             <div class="w-24 text-center">Rating</div>
-                            <div class="w-20 text-end">Played</div>
+                            <div class="w-28 text-end">Played</div>
                         </div>
                     </div>
 

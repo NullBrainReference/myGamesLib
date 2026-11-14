@@ -4,7 +4,7 @@
      :class="{ 'z-50': showPreview, 'z-0': !showPreview }"
      class="d-flex align-items-center justify-content-between bg-white p-3 rounded-lg border border-gray-200 shadow-sm hover:shadow transition-all mb-2 position-relative">
     
-    {{-- 1. Название с Alpine.js Hover Preview --}}
+    {{-- 1. Title with Alpine.js Hover Preview --}}
     <div class="flex-grow-1 min-w-0 pe-3 position-relative">
         <a href="{{ route('game.view', ['id' => $game->game_id]) }}" 
            @mouseenter="showPreview = true" 
@@ -32,17 +32,17 @@
         </div>
     </div>
 
-    {{-- 2. Мета-данные игры (Тип, Оценка, Часы) --}}
+    {{-- 2. Game Details --}}
     <div class="d-flex align-items-center gap-4 text-sm text-gray-600 flex-shrink-0 me-3">
         
-        {{-- Тип (Заглушка) --}}
+        {{-- Type (Placeholder) --}}
         <div class="w-20 text-center">
             <span class="badge bg-light text-dark border border-gray-200 fw-normal px-2 py-1">
                 Game
             </span>
         </div>
 
-        {{-- Оценка пользователя --}}
+        {{-- User's Rating --}}
         <div class="w-24 d-flex align-items-center justify-content-center gap-1">
             <svg class="w-4 h-4 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
                 <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
@@ -52,13 +52,77 @@
             </span>
         </div>
 
-        {{-- Игровое время (Заглушка) --}}
-        <div class="w-20 text-end text-gray-500">
-            0 hrs
+        {{-- Playtime (Click to edit) --}}
+        <div class="w-28 flex justify-end"
+            x-data="{
+                editing: false,
+                hours: {{ (int) ($game->pivot->hours_played ?? 0) }},
+                originalHours: {{ (int) ($game->pivot->hours_played ?? 0) }},
+                startEditing() {
+                    this.editing = true;
+                    this.$nextTick(() => {
+                        this.$refs.hoursInput.focus();
+                        this.$refs.hoursInput.select();
+                    });
+                },
+                cancelEditing() {
+                    this.hours = this.originalHours;
+                    this.editing = false;
+                }
+            }">
+
+            {{-- Display Mode --}}
+            <button type="button"
+                    x-show="!editing"
+                    @click="startEditing()"
+                    title="Click to edit hours played"
+                    class="text-end text-gray-500 hover:text-blue-600 hover:underline cursor-pointer bg-transparent border-0 p-0 text-sm transition">
+                <span x-text="hours"></span> hrs
+            </button>
+
+            {{-- Inline Edit Form --}}
+            <form x-show="editing"
+                x-cloak
+                action="{{ route('library.updateHours', $game->game_id) }}"
+                method="POST"
+                @keydown.escape.prevent="cancelEditing()"
+                class="flex items-center gap-1">
+                @csrf
+                @method('PATCH')
+
+                <input type="number"
+                    name="hours_played"
+                    x-ref="hoursInput"
+                    x-model.number="hours"
+                    min="0"
+                    step="1"
+                    required
+                    class="w-16 px-1.5 py-0.5 text-sm text-end text-gray-900 bg-white 
+                    border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 
+                    [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none">
+                {{-- Green Accept Button --}}
+                <button type="submit"
+                        title="Save"
+                        class="p-1 text-green-600 hover:text-green-700 hover:bg-green-50 rounded transition">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                </button>
+
+                {{-- Gray Cancel Button --}}
+                <button type="button"
+                        @click="cancelEditing()"
+                        title="Cancel"
+                        class="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded transition">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </form>
         </div>
     </div>
 
-    {{-- 3. Кнопка удаления --}}
+    {{-- 3. Delete Button --}}
     @if($canDelete ?? false)
         <div class="flex-shrink-0 ms-2">
             <form action="#" method="POST" onsubmit="return confirm('Delete {{ addslashes($game->title) }} from library?');">

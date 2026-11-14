@@ -53,4 +53,17 @@ class LibraryController extends Controller
         }
         return redirect()->route('login')->with('error', 'You must be logged in.');
     }
+
+    public function updateHours(Request $request, $gameId)
+    {
+        $validated = $request->validate([
+            'hours_played' => ['required', 'integer', 'min:0', 'max:100000'],
+        ]);
+
+        Auth::user()->games()->updateExistingPivot($gameId, [
+            'hours_played' => $validated['hours_played'],
+        ]);
+
+        return back();
+    }
 }

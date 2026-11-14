@@ -63,7 +63,8 @@ class User extends Authenticatable
 
     public function games(): BelongsToMany
     {
-        return $this->belongsToMany(Game::class, 'game_user', 'user_id', 'game_id');
+        return $this->belongsToMany(Game::class, 'game_user', 'user_id', 'game_id')
+                    ->withPivot('hours_played');
     }
 
     public function comments()
