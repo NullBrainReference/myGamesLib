@@ -5,12 +5,10 @@
 @section('content')
     <main class="container my-4" x-data="{ viewMode: localStorage.getItem('library_view') || 'grid' }">
         
-        {{-- Переключатель вида (Grid / List) --}}
         <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
             <h2 class="h4 fw-bold text-gray-900 mb-0">My Library</h2>
             
             <div class="btn-group bg-light p-1 rounded-lg border border-gray-200" role="group">
-                {{-- Кнопка Сетка --}}
                 <button type="button" 
                         @click="viewMode = 'grid'; localStorage.setItem('library_view', 'grid')"
                         :class="viewMode === 'grid' ? 'bg-white shadow-sm text-dark' : 'text-gray-500'"
@@ -21,7 +19,6 @@
                     <span>Grid</span>
                 </button>
 
-                {{-- Кнопка Список --}}
                 <button type="button" 
                         @click="viewMode = 'list'; localStorage.setItem('library_view', 'list')"
                         :class="viewMode === 'list' ? 'bg-white shadow-sm text-dark' : 'text-gray-500'"
@@ -34,44 +31,37 @@
             </div>
         </div>
 
-        @forelse($games as $game)
-            @if($loop->first)
-                {{-- Обертка Сетки (Grid View) --}}
-                <div x-show="viewMode === 'grid'" class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
-            @endif
-
-            {{-- Карточка сетки --}}
+        @if(count($games) === 0)
+            <p class="text-center text-muted mt-5 py-5">You don't have any games in your library yet.</p>
+        @else
+            {{-- Grid View --}}
             <template x-if="viewMode === 'grid'">
-                <div class="col">
-                    <x-library-game-card :game="$game" :can-delete="$canDelete ?? false" />
+                <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+                    @foreach($games as $game)
+                        <div class="col">
+                            <x-library-game-card :game="$game" :can-delete="$canDelete ?? false" />
+                        </div>
+                    @endforeach
                 </div>
             </template>
 
-            @if($loop->last)
-                </div>
-            @endif
-        @empty
-            <p class="text-center text-muted mt-5 py-5">You don't have any games in your library yet.</p>
-        @endforelse
-
-        {{-- Обертка Списка (List View) --}}
-        @if(count($games) > 0)
-            <div x-show="viewMode === 'list'" class="d-flex flex-column gap-1 max-w-4xl mx-auto">
-                {{-- Шапка списка (опционально) --}}
-                <div class="d-flex justify-content-between text-xs text-uppercase fw-bold text-gray-400 px-3 mb-1">
-                    <div>Title</div>
-                    <div class="d-flex gap-4 me-10">
-                        <div class="w-20 text-center">Type</div>
-                        <div class="w-24 text-center">Rating</div>
-                        <div class="w-20 text-end">Played</div>
+            {{-- List View --}}
+            <template x-if="viewMode !== 'grid'">
+                <div class="d-flex flex-column gap-1 max-w-4xl mx-auto">
+                    <div class="d-flex justify-content-between text-xs text-uppercase fw-bold text-gray-400 px-3 mb-1">
+                        <div>Title</div>
+                        <div class="d-flex gap-4 me-10">
+                            <div class="w-20 text-center">Type</div>
+                            <div class="w-24 text-center">Rating</div>
+                            <div class="w-20 text-end">Played</div>
+                        </div>
                     </div>
+
+                    @foreach($games as $game)
+                        <x-library-game-list-item :game="$game" :can-delete="$canDelete ?? false" />
+                    @endforeach
                 </div>
-
-                @foreach($games as $game)
-                    <x-library-game-list-item :game="$game" :can-delete="$canDelete ?? false" />
-                @endforeach
-            </div>
+            </template>
         @endif
-
     </main>
 @endsection
