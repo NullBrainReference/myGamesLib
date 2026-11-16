@@ -192,7 +192,7 @@
                                                 <div class="col-6 col-sm-4 col-md-3">
                                                     <div class="card border border-gray-200 rounded overflow-hidden bg-white p-1 shadow-sm">
                                                         <div class="ratio ratio-4x3 overflow-hidden rounded border border-gray-100">
-                                                            <img src="{{ asset($imgPath) }}" class="w-100 h-100 object-fit-cover" alt="Temporary upload asset tracking node thumbnail">
+                                                            <img src="{{ asset('storage/' . $imgPath) }}" class="w-100 h-100 object-fit-cover" alt="Temporary upload asset tracking node thumbnail">
                                                         </div>
                                                         <div class="p-1.5 d-flex flex-column gap-1">
                                                             <button type="button" class="btn btn-xs btn-light border border-gray-200 text-gray-700 font-medium w-100 py-1 text-xs" onclick="copyToClipboard('markdown-{{ $index }}')">
@@ -203,7 +203,7 @@
                                                                 <button type="submit" class="btn btn-xs btn-outline-danger w-100 py-1 text-xs">Wipe</button>
                                                             </form>
                                                         </div>
-                                                        <pre style="display:none"><code id="markdown-{{ $index }}">![Embedded View Graphics Asset]({{ asset($imgPath) }})</code></pre>
+                                                        <pre style="display:none"><code id="markdown-{{ $index }}">![Embedded View Graphics Asset]({{ asset('storage/' . $imgPath) }})</code></pre>
                                                     </div>
                                                 </div>
                                             @endforeach

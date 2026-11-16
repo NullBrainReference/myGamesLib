@@ -3,36 +3,48 @@
 @section('title', $project->title)
 
 @section('content')
-<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 mb-12" x-data="{ editorModal: false, participantModal: false }">
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 mb-12"
+     x-data="{
+         editorModal: false,
+         participantModal: false,
+         showDirectory: JSON.parse(localStorage.getItem('project_directory_visible') ?? 'true'),
+         toggleDirectory() {
+             this.showDirectory = !this.showDirectory;
+             localStorage.setItem('project_directory_visible', JSON.stringify(this.showDirectory));
+         }
+     }">
 
-    {{-- System Flash Messages --}}
+    {{-- System Flash Messages (Pure Tailwind) --}}
     @if (session('error'))
-        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
-            {{ session('error') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <div x-data="{ show: true }" x-show="show"
+             class="mb-3 px-4 py-3 rounded-lg bg-rose-50 text-rose-700 text-sm font-medium border border-rose-200 shadow-sm flex items-center justify-between gap-3">
+            <span>{{ session('error') }}</span>
+            <button type="button" @click="show = false" class="text-rose-400 hover:text-rose-600 text-xs font-bold">✕</button>
         </div>
     @endif
     @if(session('success'))
-        <div class="mb-4 p-4 text-center rounded-lg bg-emerald-50 text-emerald-700 text-sm font-medium border border-emerald-200 shadow-sm">
-            {{ session('success') }}
+        <div x-data="{ show: true }" x-show="show"
+             class="mb-3 px-4 py-3 rounded-lg bg-emerald-50 text-emerald-700 text-sm font-medium border border-emerald-200 shadow-sm flex items-center justify-between gap-3">
+            <span>{{ session('success') }}</span>
+            <button type="button" @click="show = false" class="text-emerald-500 hover:text-emerald-700 text-xs font-bold">✕</button>
         </div>
     @endif
 
     {{-- Top Navigation & Action Bar --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3.5">
         <a href="{{ route('projects') }}" class="inline-flex items-center text-xs font-semibold text-gray-500 hover:text-gray-800 transition-colors">
             ← Back to Blueprints Repository
         </a>
 
         <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('projects.vacancies', $project->id) }}"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition-colors shadow-sm">
+               class="h-8 inline-flex items-center gap-1.5 px-3 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition-colors shadow-sm">
                 💼 Explore Vacancies ({{ $project->hirePositions()->where('is_open', true)->count() }})
             </a>
 
             @if($project->comment_id)
                 <a href="{{ route('projects.contributions', $project->id) }}"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold rounded-lg hover:bg-indigo-100 transition-colors shadow-sm">
+                   class="h-8 inline-flex items-center gap-1.5 px-3 bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold rounded-lg hover:bg-indigo-100 transition-colors shadow-sm">
                     💬 Contributions & Thread Tree →
                 </a>
             @endif
@@ -40,11 +52,11 @@
             {{-- Fork Project Button for Authenticated Users --}}
             @auth
                 @if($project->is_approved)
-                    <form action="{{ route('projects.fork', $project->id) }}" method="POST" class="inline-flex items-center m-0">
+                    <form action="{{ route('projects.fork', $project->id) }}" method="POST" class="m-0 inline-flex items-center">
                         @csrf
                         <button type="submit"
                                 onclick="return confirm('Create a personal workspace copy (fork) of this project?');"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition-colors">
+                                class="h-8 inline-flex items-center gap-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition-colors">
                             🍴 Fork Project
                         </button>
                     </form>
@@ -54,7 +66,7 @@
             @auth
                 @if($project->owners->contains(Auth::id()) || auth()->user()->isAdmin())
                     <a href="{{ route('projects.invite.create', $project->id) }}"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-sm transition-colors">
+                       class="h-8 inline-flex items-center gap-1.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-sm transition-colors">
                         ✉️ Invite Team Member
                     </a>
                 @endif
@@ -64,7 +76,7 @@
 
     {{-- Parent Project Attribution Banner (if this project is a fork) --}}
     @if($project->parentProject)
-        <div class="mb-4 p-3 bg-indigo-50 border border-indigo-200 rounded-xl text-xs text-indigo-900 flex items-center justify-between shadow-sm">
+        <div class="mb-3.5 px-3.5 py-2.5 bg-indigo-50 border border-indigo-200 rounded-xl text-xs text-indigo-900 flex flex-wrap items-center justify-between gap-2 shadow-sm">
             <div class="flex items-center gap-2">
                 <span class="font-bold">🌿 Forked Workspace:</span>
                 <span>Derived from original project</span>
@@ -83,14 +95,22 @@
         {{-- Control Toolbar Row for Workspace Owners --}}
         @auth
             @if($project->owners->contains(Auth::id()))
-                <div class="bg-gray-50 border-b border-gray-200 px-6 py-2.5 flex gap-2 justify-end">
-                    <a href="{{ route('projects.edit', $project->id) }}" class="px-3 py-1 border border-amber-300 text-amber-700 hover:bg-amber-50 rounded-md text-xs font-semibold transition-colors">
-                        ✏️ Edit Properties
+                <div class="bg-gray-50 border-b border-gray-200 px-5 py-2 flex items-center justify-end gap-2">
+                    <a href="{{ route('projects.edit', $project->id) }}"
+                       class="h-7 inline-flex items-center gap-1 px-2.5 border border-amber-300 bg-white text-amber-700 hover:bg-amber-50 rounded-md text-xs font-semibold transition-colors no-underline">
+                        <span>✏️</span>
+                        <span>Edit Properties</span>
                     </a>
-                    <form action="{{ route('projects.delete', $project->id) }}" method="POST" onsubmit="return confirm('Purge workspace node permanently?');">
-                        @csrf @method('DELETE')
-                        <button type="submit" class="px-3 py-1 border border-red-300 text-red-600 hover:bg-red-50 rounded-md text-xs font-semibold transition-colors">
-                            🗑️ Delete
+                    <form action="{{ route('projects.delete', $project->id) }}"
+                          method="POST"
+                          class="m-0 inline-flex items-center"
+                          onsubmit="return confirm('Purge workspace node permanently?');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit"
+                                class="h-7 inline-flex items-center gap-1 px-2.5 border border-red-300 bg-white text-red-600 hover:bg-red-50 rounded-md text-xs font-semibold transition-colors">
+                            <span>🗑️</span>
+                            <span>Delete</span>
                         </button>
                     </form>
                 </div>
@@ -98,20 +118,20 @@
         @endauth
 
         {{-- Header Core Banner --}}
-        <div class="p-6 border-b border-gray-200 bg-white flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
+        <div class="p-5 border-b border-gray-200 bg-white flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
             <div class="shrink-0">
                 @if($project->icon_big)
-                    <img src="{{ asset('storage/' . $project->icon_big) }}" alt="{{ $project->title }}" class="w-20 h-20 rounded-xl shadow-sm border border-gray-200 object-cover">
+                    <img src="{{ asset('storage/' . $project->icon_big) }}" alt="{{ $project->title }}" class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl shadow-sm border border-gray-200 object-cover">
                 @else
-                    <div class="w-20 h-20 rounded-xl shadow-sm border border-gray-200 bg-indigo-50 flex items-center justify-center text-indigo-600 text-3xl">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl shadow-sm border border-gray-200 bg-indigo-50 flex items-center justify-center text-indigo-600 text-3xl">
                         📦
                     </div>
                 @endif
             </div>
 
-            <div class="grow">
-                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
-                    <h2 class="text-xl font-bold text-gray-900">{{ $project->title }}</h2>
+            <div class="grow min-w-0">
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1.5">
+                    <h2 class="text-xl font-bold text-gray-900 truncate">{{ $project->title }}</h2>
 
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $project->is_public ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
                         {{ $project->is_public ? 'Public' : 'Private' }}
@@ -134,27 +154,50 @@
                     @endif
                 </div>
 
-                <p class="text-xs text-gray-500">
-                    Project Space Node #{{ $project->id }} • Created {{ $project->created_at->format('M d, Y') }}
-                </p>
+                {{-- Anchored Metadata Line --}}
+                <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs text-gray-500">
+                    <span class="font-mono text-[11px] font-medium bg-gray-100 text-gray-600 px-2 py-0.5 rounded">
+                        Node #{{ $project->id }}
+                    </span>
+                    <span class="text-gray-300">•</span>
+                    <span>Created {{ $project->created_at->format('M d, Y') }}</span>
+                    @if($project->updated_at && $project->updated_at->ne($project->created_at))
+                        <span class="text-gray-300">•</span>
+                        <span>Updated {{ $project->updated_at->diffForHumans() }}</span>
+                    @endif
+                </div>
             </div>
         </div>
 
-        {{-- Split Operational Grid --}}
-        <div class="p-6 grid grid-cols-1 md:grid-cols-12 gap-8">
+        {{-- Split Operational Grid (75% Briefing / 25% Collapsible Directory) --}}
+        <div class="p-5 sm:p-6 grid grid-cols-1 gap-6"
+             :class="showDirectory ? 'lg:grid-cols-12' : 'lg:grid-cols-1'">
 
             {{-- Left Side: Briefing Text + Mechanics --}}
-            <div class="md:col-span-7 space-y-6 md:border-r md:border-gray-100 md:pr-6">
+            <div class="space-y-6 min-w-0"
+                 :class="showDirectory ? 'lg:col-span-9 lg:border-r lg:border-gray-100 lg:pr-6' : 'lg:col-span-1'">
                 <div>
-                    <h5 class="font-bold text-sm text-gray-900 mb-3 flex items-center gap-2">
-                        📄 Operational Briefing
-                    </h5>
-                    <div class="text-gray-700 text-sm leading-relaxed space-y-3 prose max-w-none">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <h5 class="font-bold text-sm text-gray-900 flex items-center gap-2">
+                            📄 Operational Briefing
+                        </h5>
+
+                        {{-- Compact Re-open Trigger (Visible only when Directory is hidden) --}}
+                        <button type="button"
+                                x-show="!showDirectory"
+                                x-cloak
+                                @click="toggleDirectory()"
+                                class="px-2 py-0.5 rounded border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-600 text-[11px] font-medium transition-colors shrink-0">
+                            Show info
+                        </button>
+                    </div>
+
+                    <div class="text-gray-700 text-sm leading-relaxed space-y-3 prose max-w-none [&>ul]:list-disc [&>ul]:pl-5 [&>ol]:list-decimal [&>ol]:pl-5 [&>h1]:text-lg [&>h1]:font-bold [&>h2]:text-base [&>h2]:font-bold [&>h3]:text-sm [&>h3]:font-bold [&>code]:bg-gray-100 [&>code]:px-1.5 [&>code]:py-0.5 [&>code]:rounded [&>pre]:bg-gray-900 [&>pre]:text-gray-100 [&>pre]:p-3 [&>pre]:rounded-lg [&>pre]:overflow-x-auto">
                         {!! Parsedown::instance()->text($project->content) !!}
                     </div>
                 </div>
 
-                <div class="pt-6 border-t border-gray-100">
+                <div class="pt-5 border-t border-gray-100">
                     <h5 class="font-bold text-sm text-gray-900 mb-3 flex items-center gap-2">
                         ⚙️ Project Mechanics
                     </h5>
@@ -172,19 +215,30 @@
                 </div>
             </div>
 
-            {{-- Right Side: Access Directory & Lineage --}}
-            <div class="md:col-span-5 space-y-6">
-                <div class="border-b border-gray-100 pb-2">
-                    <h5 class="font-bold text-sm text-gray-900">🛡️ Access Directory</h5>
+            {{-- Right Side: Compact Collapsible Access Directory (25% width) --}}
+            <div x-show="showDirectory"
+                 x-transition:enter="transition ease-out duration-150"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 class="lg:col-span-3 space-y-4 pt-5 lg:pt-0 border-t lg:border-t-0 border-gray-100 min-w-0">
+
+                <div class="border-b border-gray-100 pb-2 flex items-center justify-between gap-2">
+                    <h5 class="font-bold text-xs uppercase tracking-wider text-gray-700 truncate">🛡️ Access Directory</h5>
+                    <button type="button"
+                            @click="toggleDirectory()"
+                            class="px-2 py-0.5 rounded border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-500 hover:text-gray-800 text-[11px] font-medium transition-colors shrink-0">
+                        Hide
+                    </button>
                 </div>
 
                 {{-- Workspace Owners --}}
                 <div>
-                    <h6 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Workspace Leads / Owners</h6>
-                    <div class="space-y-2">
+                    <h6 class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Leads / Owners</h6>
+                    <div class="space-y-1.5">
                         @foreach($project->owners as $owner)
-                            <div class="text-xs font-semibold text-gray-800 flex items-center gap-2">
-                                <span class="text-amber-500">👑</span> {{ $owner->name }}
+                            <div class="text-xs font-semibold text-gray-800 flex items-center gap-1.5 truncate" title="{{ $owner->name }}">
+                                <span class="text-amber-500 shrink-0">👑</span>
+                                <span class="truncate">{{ $owner->name }}</span>
                             </div>
                         @endforeach
                     </div>
@@ -192,57 +246,59 @@
 
                 {{-- Workspace Editors --}}
                 <div>
-                    <div class="flex justify-between items-center mb-2">
-                        <h6 class="text-xs font-bold uppercase tracking-wider text-gray-400">Editors</h6>
+                    <div class="flex justify-between items-center mb-1.5 gap-2">
+                        <h6 class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Editors</h6>
                         @if(Auth::check() && $project->owners->contains(Auth::id()))
-                            <button @click="editorModal = true" class="px-2 py-0.5 rounded-full border border-indigo-200 text-indigo-600 text-[10px] font-semibold hover:bg-indigo-50 transition-colors">
+                            <button type="button" @click="editorModal = true" class="px-2 py-0.5 rounded-full border border-indigo-200 text-indigo-600 text-[10px] font-semibold hover:bg-indigo-50 transition-colors shrink-0">
                                 ⚙️ Manage
                             </button>
                         @endif
                     </div>
-                    <div class="space-y-1.5">
+                    <div class="space-y-1">
                         @forelse($project->editors as $editor)
-                            <div class="text-xs text-gray-700 flex items-center gap-2">
-                                <span class="text-sky-500">✏️</span> {{ $editor->name }}
+                            <div class="text-xs text-gray-700 flex items-center gap-1.5 truncate" title="{{ $editor->name }}">
+                                <span class="text-sky-500 shrink-0">✏️</span>
+                                <span class="truncate">{{ $editor->name }}</span>
                             </div>
                         @empty
-                            <div class="text-xs text-gray-400 italic">No assigned workspace editors.</div>
+                            <div class="text-xs text-gray-400 italic">No assigned editors.</div>
                         @endforelse
                     </div>
                 </div>
 
                 {{-- Workspace Participants --}}
                 <div>
-                    <div class="flex justify-between items-center mb-2">
-                        <h6 class="text-xs font-bold uppercase tracking-wider text-gray-400">Participants ({{ $project->participants->count() }})</h6>
+                    <div class="flex justify-between items-center mb-1.5 gap-2">
+                        <h6 class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Participants ({{ $project->participants->count() }})</h6>
                         @if(Auth::check() && $project->owners->contains(Auth::id()))
-                            <button @click="participantModal = true" class="px-2 py-0.5 rounded-full border border-indigo-200 text-indigo-600 text-[10px] font-semibold hover:bg-indigo-50 transition-colors">
+                            <button type="button" @click="participantModal = true" class="px-2 py-0.5 rounded-full border border-indigo-200 text-indigo-600 text-[10px] font-semibold hover:bg-indigo-50 transition-colors shrink-0">
                                 ⚙️ Manage
                             </button>
                         @endif
                     </div>
-                    <div class="space-y-1.5 max-h-48 overflow-y-auto">
+                    <div class="space-y-1 max-h-48 overflow-y-auto">
                         @forelse($project->participants as $participant)
-                            <div class="text-xs text-gray-600 flex items-center gap-2">
-                                <span class="text-gray-400">👤</span> {{ $participant->name }}
+                            <div class="text-xs text-gray-600 flex items-center gap-1.5 truncate" title="{{ $participant->name }}">
+                                <span class="text-gray-400 shrink-0">👤</span>
+                                <span class="truncate">{{ $participant->name }}</span>
                             </div>
                         @empty
-                            <div class="text-xs text-gray-400 italic">No assigned space participants.</div>
+                            <div class="text-xs text-gray-400 italic">No participants yet.</div>
                         @endforelse
                     </div>
                 </div>
 
                 {{-- Derived Forks Directory (if child forks exist) --}}
                 @if($project->forks->count() > 0)
-                    <div class="pt-4 border-t border-gray-100">
-                        <h6 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
+                    <div class="pt-3 border-t border-gray-100">
+                        <h6 class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">
                             🍴 Derived Forks ({{ $project->forks->count() }})
                         </h6>
-                        <div class="space-y-2 max-h-40 overflow-y-auto">
+                        <div class="space-y-1.5 max-h-40 overflow-y-auto">
                             @foreach($project->forks as $fork)
                                 <a href="{{ route('projects.view', $fork->id) }}" class="block p-2 bg-gray-50 rounded-lg hover:bg-indigo-50 border border-gray-100 hover:border-indigo-200 transition-colors">
                                     <span class="text-xs font-bold text-gray-800 block truncate">{{ $fork->title }}</span>
-                                    <span class="text-[10px] text-gray-400">Owner: {{ $fork->owners->pluck('name')->join(', ') }}</span>
+                                    <span class="text-[10px] text-gray-400 block truncate">Owner: {{ $fork->owners->pluck('name')->join(', ') }}</span>
                                 </a>
                             @endforeach
                         </div>
@@ -255,28 +311,31 @@
 
     {{-- MANAGE EDITORS MODAL --}}
     @if(Auth::check() && $project->owners->contains(Auth::id()))
-    <div x-show="editorModal" class="fixed inset-0 z-50 overflow-y-auto bg-black bg-opacity-40 flex items-center justify-center p-4" x-cloak>
-        <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
-            <div class="flex justify-between items-center border-b pb-3">
+    <div x-show="editorModal" class="fixed inset-0 z-50 overflow-y-auto bg-black/40 flex items-center justify-center p-4" x-cloak>
+        <div @click.away="editorModal = false" class="bg-white rounded-xl shadow-xl max-w-md w-full p-5 space-y-3">
+            <div class="flex justify-between items-center border-b border-gray-100 pb-2.5">
                 <h3 class="font-bold text-gray-900 text-sm">✏️ Manage Project Editors</h3>
-                <button @click="editorModal = false" class="text-gray-400 hover:text-gray-600">✕</button>
+                <button type="button" @click="editorModal = false" class="text-gray-400 hover:text-gray-600 text-sm">✕</button>
             </div>
 
-            <div class="space-y-3 max-h-80 overflow-y-auto">
+            <input type="text" id="editorSearchInput" placeholder="Filter users..."
+                   class="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+
+            <div class="space-y-2 max-h-80 overflow-y-auto">
                 @foreach($allUsers as $user)
                     @php $hasRole = $project->editors->contains($user->id); @endphp
-                    <div class="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
-                        <div>
-                            <span class="text-xs font-bold text-gray-800 block">{{ $user->name }}</span>
-                            <span class="text-[10px] text-gray-400">{{ $user->email }}</span>
+                    <div class="editor-item-row flex items-center justify-between p-2 bg-gray-50 rounded-lg" data-name="{{ strtolower($user->name . ' ' . $user->email) }}">
+                        <div class="min-w-0 pr-2">
+                            <span class="text-xs font-bold text-gray-800 block truncate">{{ $user->name }}</span>
+                            <span class="text-[10px] text-gray-400 block truncate">{{ $user->email }}</span>
                         </div>
                         @if($hasRole)
-                            <form action="{{ route('projects.editors.detach', ['project' => $project->id, 'user' => $user->id]) }}" method="POST">
+                            <form action="{{ route('projects.editors.detach', ['project' => $project->id, 'user' => $user->id]) }}" method="POST" class="m-0 shrink-0">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="px-2.5 py-1 bg-red-600 text-white rounded-full text-xs font-semibold hover:bg-red-700 transition-colors">Remove</button>
                             </form>
                         @else
-                            <form action="{{ route('projects.editors.attach', $project->id) }}" method="POST">
+                            <form action="{{ route('projects.editors.attach', $project->id) }}" method="POST" class="m-0 shrink-0">
                                 @csrf
                                 <input type="hidden" name="user_id" value="{{ $user->id }}">
                                 <button type="submit" class="px-2.5 py-1 border border-emerald-600 text-emerald-600 rounded-full text-xs font-semibold hover:bg-emerald-50 transition-colors">Add</button>
@@ -289,28 +348,31 @@
     </div>
 
     {{-- MANAGE PARTICIPANTS MODAL --}}
-    <div x-show="participantModal" class="fixed inset-0 z-50 overflow-y-auto bg-black bg-opacity-40 flex items-center justify-center p-4" x-cloak>
-        <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
-            <div class="flex justify-between items-center border-b pb-3">
+    <div x-show="participantModal" class="fixed inset-0 z-50 overflow-y-auto bg-black/40 flex items-center justify-center p-4" x-cloak>
+        <div @click.away="participantModal = false" class="bg-white rounded-xl shadow-xl max-w-md w-full p-5 space-y-3">
+            <div class="flex justify-between items-center border-b border-gray-100 pb-2.5">
                 <h3 class="font-bold text-gray-900 text-sm">👥 Manage Project Participants</h3>
-                <button @click="participantModal = false" class="text-gray-400 hover:text-gray-600">✕</button>
+                <button type="button" @click="participantModal = false" class="text-gray-400 hover:text-gray-600 text-sm">✕</button>
             </div>
 
-            <div class="space-y-3 max-h-80 overflow-y-auto">
+            <input type="text" id="participantSearchInput" placeholder="Filter users..."
+                   class="w-full rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+
+            <div class="space-y-2 max-h-80 overflow-y-auto">
                 @foreach($allUsers as $user)
                     @php $hasRole = $project->participants->contains($user->id); @endphp
-                    <div class="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
-                        <div>
-                            <span class="text-xs font-bold text-gray-800 block">{{ $user->name }}</span>
-                            <span class="text-[10px] text-gray-400">{{ $user->email }}</span>
+                    <div class="participant-item-row flex items-center justify-between p-2 bg-gray-50 rounded-lg" data-name="{{ strtolower($user->name . ' ' . $user->email) }}">
+                        <div class="min-w-0 pr-2">
+                            <span class="text-xs font-bold text-gray-800 block truncate">{{ $user->name }}</span>
+                            <span class="text-[10px] text-gray-400 block truncate">{{ $user->email }}</span>
                         </div>
                         @if($hasRole)
-                            <form action="{{ route('projects.participants.detach', ['project' => $project->id, 'user' => $user->id]) }}" method="POST">
+                            <form action="{{ route('projects.participants.detach', ['project' => $project->id, 'user' => $user->id]) }}" method="POST" class="m-0 shrink-0">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="px-2.5 py-1 bg-red-600 text-white rounded-full text-xs font-semibold hover:bg-red-700 transition-colors">Remove</button>
                             </form>
                         @else
-                            <form action="{{ route('projects.participants.attach', $project->id) }}" method="POST">
+                            <form action="{{ route('projects.participants.attach', $project->id) }}" method="POST" class="m-0 shrink-0">
                                 @csrf
                                 <input type="hidden" name="user_id" value="{{ $user->id }}">
                                 <button type="submit" class="px-2.5 py-1 border border-emerald-600 text-emerald-600 rounded-full text-xs font-semibold hover:bg-emerald-50 transition-colors">Add</button>
@@ -323,7 +385,6 @@
     </div>
     @endif
 </div>
-@endsection
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -350,3 +411,4 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 </script>
+@endsection
