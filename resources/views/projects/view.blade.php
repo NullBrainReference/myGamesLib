@@ -309,6 +309,77 @@
         </div>
     </div>
 
+    {{-- ========================================================= --}}
+    {{-- PROJECT POSTS & DEVLOGS SECTION                           --}}
+    {{-- ========================================================= --}}
+    @if($project->is_approved)
+    <section id="project-posts" class="mt-5 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="px-5 py-3.5 bg-gray-50 border-b border-gray-200 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <h3 class="font-bold text-sm text-gray-900">📰 Project Posts & Updates</h3>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-gray-200/70 text-gray-700">
+                    {{ $projectBlogs->total() }}
+                </span>
+            </div>
+
+            @if(Auth::check() && $project->canManagePosts(Auth::user()))
+                <a href="{{ route('blog.create', ['project_id' => $project->id]) }}"
+                   class="h-7 inline-flex items-center gap-1 px-3 text-xs font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-colors shadow-sm shrink-0 no-underline">
+                    + New Post
+                </a>
+            @endif
+        </div>
+
+        <div class="divide-y divide-gray-100">
+            @forelse($projectBlogs as $blog)
+                <article class="group relative p-4 sm:px-5 hover:bg-gray-50/80 transition-colors">
+                    <div class="flex items-start justify-between gap-3 mb-1">
+                        <h4 class="font-bold text-sm sm:text-base text-gray-900 group-hover:text-indigo-600 transition-colors">
+                            <a href="{{ route('blog.view', $blog->id) }}"
+                               class="no-underline text-inherit after:absolute after:inset-0">
+                                {{ $blog->title }}
+                            </a>
+                        </h4>
+
+                        <span class="hidden sm:inline-flex items-center text-xs font-semibold text-indigo-600 group-hover:translate-x-0.5 transition-transform shrink-0 mt-0.5">
+                            Read Post →
+                        </span>
+                    </div>
+
+                    <div class="blog-content text-xs sm:text-sm text-gray-600 line-clamp-2 leading-snug [&>p]:mb-1 [&>p:last-child]:mb-0 [&>ul]:list-disc [&>ul]:pl-5 [&>ol]:list-decimal [&>ol]:pl-5 [&>strong]:font-semibold [&>strong]:text-gray-800 [&>code]:bg-gray-100 [&>code]:px-1 [&>code]:rounded">
+                        {!! \Illuminate\Support\Str::markdown(\Illuminate\Support\Str::limit($blog->content, 260), [
+                            'html_input' => 'strip',
+                            'allow_unsafe_links' => false,
+                        ]) !!}
+                    </div>
+
+                    <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-400">
+                        <span>
+                            By
+                            <a href="{{ route('profile.view', ['id' => $blog->user->id]) }}"
+                               class="relative z-10 font-semibold text-gray-600 hover:text-indigo-600 hover:underline">
+                                {{ $blog->user->name }}
+                            </a>
+                        </span>
+                        <span>•</span>
+                        <span>{{ $blog->created_at->diffForHumans() }}</span>
+                    </div>
+                </article>
+            @empty
+                <div class="p-8 text-center">
+                    <p class="text-xs sm:text-sm text-gray-500">No project updates have been published yet.</p>
+                </div>
+            @endforelse
+        </div>
+
+        @if($projectBlogs->hasPages())
+            <div class="px-5 py-3 bg-gray-50 border-t border-gray-100">
+                {{ $projectBlogs->fragment('project-posts')->withQueryString()->links() }}
+            </div>
+        @endif
+    </section>
+    @endif
+
     {{-- MANAGE EDITORS MODAL --}}
     @if(Auth::check() && $project->owners->contains(Auth::id()))
     <div x-show="editorModal" class="fixed inset-0 z-50 overflow-y-auto bg-black/40 flex items-center justify-center p-4" x-cloak>

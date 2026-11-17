@@ -46,7 +46,12 @@ class ProjectController extends Controller
         $project = Project::with(['owners', 'editors', 'participants', 'mechanics'])->findOrFail($id);
         $allUsers = User::orderBy('name', 'asc')->get();
 
-        return view('projects.view', compact('project', 'allUsers'));
+        $projectBlogs = $project->blogs()
+            ->with('user')
+            ->latest()
+            ->paginate(5, ['*'], 'posts_page');
+
+        return view('projects.view', compact('project', 'allUsers', 'projectBlogs'));
     }
 
     public function contributions(int $id)

@@ -6,11 +6,18 @@
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 mb-12">
 
     {{-- Top Navigation --}}
-    <div class="flex items-center justify-between mb-3.5">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
         <a href="{{ route('blog.view', $blog->id) }}"
            class="inline-flex items-center text-xs font-semibold text-gray-500 hover:text-gray-800 transition-colors">
             ← Back to Post
         </a>
+
+        @if($blog->project)
+            <a href="{{ route('projects.view', $blog->project->id) }}"
+               class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors">
+                📦 View Project: {{ $blog->project->title }} →
+            </a>
+        @endif
     </div>
 
     {{-- Validation Errors --}}
@@ -40,6 +47,10 @@
 
                 @if(isset($blog) && $blog->exists)
                     <input type="hidden" name="blog_id" value="{{ $blog->id }}">
+                @endif
+
+                @if($blog->project_id)
+                    <input type="hidden" name="project_id" value="{{ $blog->project_id }}">
                 @endif
 
                 <input type="file"
@@ -112,8 +123,14 @@
 
     {{-- Edit Blog Form Card --}}
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <div class="px-5 py-3.5 bg-gray-50 border-b border-gray-200">
+        <div class="px-5 py-3.5 bg-gray-50 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
             <h3 class="font-bold text-base text-gray-900">✏️ Edit Blog Post</h3>
+
+            @if($blog->project)
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    📦 {{ $blog->project->title }}
+                </span>
+            @endif
         </div>
 
         <form action="{{ route('blog.update', $blog->id) }}" method="POST" class="p-5 sm:p-6 space-y-4">

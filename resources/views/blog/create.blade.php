@@ -1,16 +1,23 @@
 @extends('layouts.app')
 
-@section('title', 'Create Blog Post')
+@section('title', !empty($project) ? 'New Post • ' . $project->title : 'Create Blog Post')
 
 @section('content')
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 mb-12">
 
     {{-- Top Navigation --}}
-    <div class="flex items-center justify-between mb-3.5">
-        <a href="{{ route('blog.index') }}"
-           class="inline-flex items-center text-xs font-semibold text-gray-500 hover:text-gray-800 transition-colors">
-            ← Back to All Posts
-        </a>
+    <div class="flex items-center justify-between gap-2 mb-3.5">
+        @if(!empty($project))
+            <a href="{{ route('projects.view', $project->id) }}"
+               class="inline-flex items-center text-xs font-semibold text-gray-500 hover:text-gray-800 transition-colors">
+                ← Back to {{ $project->title }}
+            </a>
+        @else
+            <a href="{{ route('blog.index') }}"
+               class="inline-flex items-center text-xs font-semibold text-gray-500 hover:text-gray-800 transition-colors">
+                ← Back to All Posts
+            </a>
+        @endif
     </div>
 
     {{-- Validation Errors --}}
@@ -37,6 +44,7 @@
                 @csrf
                 <input type="hidden" name="title" value="{{ old('title') }}">
                 <input type="hidden" name="content" value="{{ old('content') }}">
+                <input type="hidden" name="project_id" value="{{ $project->id ?? old('project_id') }}">
 
                 <input type="file"
                        id="image"
@@ -108,12 +116,21 @@
 
     {{-- Main Blog Post Form Card --}}
     <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        <div class="px-5 py-3.5 bg-gray-50 border-b border-gray-200">
-            <h3 class="font-bold text-base text-gray-900">✍️ Create Blog Post</h3>
+        <div class="px-5 py-3.5 bg-gray-50 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-base text-gray-900">
+                {{ !empty($project) ? '📰 Publish Project Update' : '✍️ Create Blog Post' }}
+            </h3>
+
+            @if(!empty($project))
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    📦 {{ $project->title }}
+                </span>
+            @endif
         </div>
 
         <form action="{{ route('blog.store') }}" method="POST" class="p-5 sm:p-6 space-y-4">
             @csrf
+            <input type="hidden" name="project_id" value="{{ $project->id ?? old('project_id') }}">
 
             <div>
                 <label for="title" class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">
@@ -144,7 +161,7 @@
             </div>
 
             <div class="pt-3 border-t border-gray-100 flex items-center justify-end gap-2.5">
-                <a href="{{ route('blog.index') }}"
+                <a href="{{ !empty($project) ? route('projects.view', $project->id) : route('blog.index') }}"
                    class="h-9 inline-flex items-center justify-center px-4 text-xs font-semibold text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
                     Cancel
                 </a>

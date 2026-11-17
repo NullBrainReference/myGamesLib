@@ -4,16 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Models\Blog;
 use App\Models\Image;
+use App\Models\Project;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class BlogController extends Controller
 {
-
     public function index(Request $request)
     {
-        $query = Blog::with('user')->orderByDesc('created_at');
+        $query = Blog::with(['user', 'project'])->orderByDesc('created_at');
 
         if ($search = $request->input('search')) {
             $query->where('title', 'like', "%{$search}%");
@@ -28,7 +28,7 @@ class BlogController extends Controller
     {
         $author = User::findOrFail($id);
 
-        $blogs = Blog::with('user')
+        $blogs = Blog::with(['user', 'project'])
             ->where('user_id', $id)
             ->orderByDesc('created_at')
             ->paginate(10);
@@ -38,7 +38,8 @@ class BlogController extends Controller
 
     public function show(int $id)
     {
-        $blog = Blog::with('images')->findOrFail($id);
+        $blog = Blog::with(['images', 'user', 'project'])->findOrFail($id);
+
         $comments = $blog->comments()
             ->whereNull('parent_id')
             ->with(['user', 'replies.user'])
@@ -50,60 +51,72 @@ class BlogController extends Controller
         return view('blog.view', compact('blog', 'comments', 'canCreateProject'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        return view('blog.create');
+        $project = null;
+        $projectId = $request->input('project_id') ?? old('project_id');
+
+        if ($projectId) {
+            $project = Project::with(['owners', 'editors'])->findOrFail($projectId);
+
+            if (!$project->canManagePosts(auth()->user())) {
+                return redirect()
+                    ->route('projects.view', $project->id)
+                    ->with('error', 'Only project owners or editors can create posts for this project.');
+            }
+        }
+
+        return view('blog.create', compact('project'));
     }
 
     public function store(Request $request)
     {
-        $blog = Blog::create([
-            'title' => $request->input('title'),
-            'content' => $request->input('content'),
-            'user_id' => auth()->id(),
+        $validated = $request->validate([
+            'title'      => 'required|string|max:255',
+            'content'    => 'required|string',
+            'project_id' => 'nullable|exists:projects,id',
         ]);
 
-        $content = $request->input('content');
+        $project = null;
+        if (!empty($validated['project_id'])) {
+            $project = Project::with(['owners', 'editors'])->findOrFail($validated['project_id']);
 
-        foreach (session('pending_images', []) as $tempPath) {
-            $filename = basename($tempPath);
-            $newPath = 'blog-images/' . $filename;
-
-            $sourcePath = public_path($tempPath);
-
-            if (file_exists($sourcePath)) {
-                $fileContent = file_get_contents($sourcePath);
-                Storage::disk('public')->put($newPath, $fileContent);
-
-                unlink($sourcePath);
-
-                Image::create([
-                    'path' => $newPath,
-                    'alt' => 'autoloaded',
-                    'blog_id' => $blog->id,
-                ]);
-
-                $tempUrl = asset($tempPath);                    // http://localhost:8000/blog_images/temp/filename.jpg
-                $finalUrl = asset('storage/' . $newPath);       // http://localhost:8000/storage/blog-images/filename.jpg
-
-                $content = str_replace($tempUrl, $finalUrl, $content);
+            if (!$project->canManagePosts(auth()->user())) {
+                return redirect()
+                    ->route('projects.view', $project->id)
+                    ->with('error', 'Only project owners or editors can create posts for this project.');
             }
         }
 
+        $blog = Blog::create([
+            'title'      => $validated['title'],
+            'content'    => $validated['content'],
+            'user_id'    => auth()->id(),
+            'project_id' => $project?->id,
+        ]);
+
+        $content = $this->processPendingImages($blog, $validated['content'], 'autoloaded');
         $blog->update(['content' => $content]);
 
         session()->forget('pending_images');
 
-        return redirect()->route('blog.view', ['id' => $blog->id])
+        if ($project) {
+            return redirect()
+                ->route('projects.view', $project->id)
+                ->with('success', 'Project post published!');
+        }
+
+        return redirect()
+            ->route('blog.view', ['id' => $blog->id])
             ->with('success', 'Published!');
     }
 
     public function confirmDelete($id)
     {
-        $blog = Blog::findOrFail($id);
+        $blog = Blog::with('project.owners')->findOrFail($id);
 
-        if (auth()->id() !== $blog->user_id && !auth()->user()->isAdmin()) {
-            return redirect()->route('blogs')->with('error', 'You are not allowed to delete this post.');
+        if (!$this->canModifyBlog($blog)) {
+            return redirect()->route('blog.index')->with('error', 'You are not allowed to delete this post.');
         }
 
         return view('blog.confirm-delete', compact('blog'));
@@ -111,23 +124,30 @@ class BlogController extends Controller
 
     public function destroy($id)
     {
-        $blog = Blog::findOrFail($id);
+        $blog = Blog::with('project.owners')->findOrFail($id);
 
-        if (auth()->id() !== $blog->user_id && !auth()->user()->isAdmin()) {
-            return redirect()->route('blog.index')->with('error', 'Only author and admin can delete.');
+        if (!$this->canModifyBlog($blog)) {
+            return redirect()->route('blog.index')->with('error', 'Only the author, project owner, or admin can delete.');
         }
 
+        $projectId = $blog->project_id;
         $blog->delete();
+
+        if ($projectId) {
+            return redirect()
+                ->route('projects.view', $projectId)
+                ->with('success', 'Project post deleted.');
+        }
 
         return redirect()->route('blog.index')->with('success', 'Blog post deleted.');
     }
 
     public function edit($id)
     {
-        $blog = Blog::findOrFail($id);
+        $blog = Blog::with('project.owners')->findOrFail($id);
 
-        if (auth()->id() !== $blog->user_id && !auth()->user()->isAdmin()) {
-            return redirect()->route('blog.index')->with('error', 'Only author and admin can edit.');
+        if (!$this->canModifyBlog($blog)) {
+            return redirect()->route('blog.index')->with('error', 'Only the author, project owner, or admin can edit.');
         }
 
         session(['editing_blog_id' => $blog->id]);
@@ -135,47 +155,31 @@ class BlogController extends Controller
         return view('blog.edit', compact('blog'));
     }
 
-    public function update(Request $request)
+    public function update(Request $request, $id = null)
     {
-        $blogId = session('editing_blog_id');
+        $blogId = $id ?? session('editing_blog_id');
 
         if (!$blogId) {
-            return redirect()->route('blogs')->with('error', 'No blog in session. Edit session expired.');
+            return redirect()->route('blog.index')->with('error', 'No blog in session. Edit session expired.');
         }
 
-        $blog = Blog::findOrFail($blogId);
+        $blog = Blog::with('project.owners')->findOrFail($blogId);
 
-        if (auth()->id() !== $blog->user_id && !auth()->user()->isAdmin()) {
-            return redirect()->route('blogs')->with('error', 'You are not authorized to update this post.');
+        if (!$this->canModifyBlog($blog)) {
+            return redirect()->route('blog.index')->with('error', 'You are not authorized to update this post.');
         }
 
-        $blog->update([
-            'title' => $request->input('title'),
-            'content' => $request->input('content'),
+        $validated = $request->validate([
+            'title'   => 'required|string|max:255',
+            'content' => 'required|string',
         ]);
 
-        $content = $request->input('content');
+        $content = $this->processPendingImages($blog, $validated['content'], 'updated');
 
-        foreach (session('pending_images', []) as $tempPath) {
-            $filename = basename($tempPath);
-            $newPath = 'blog-images/' . $filename;
-            $sourcePath = public_path($tempPath);
-
-            if (file_exists($sourcePath)) {
-                Storage::disk('public')->put($newPath, file_get_contents($sourcePath));
-                unlink($sourcePath);
-
-                Image::create([
-                    'path' => $newPath,
-                    'alt' => 'updated',
-                    'blog_id' => $blog->id,
-                ]);
-
-                $content = str_replace(asset($tempPath), asset('storage/' . $newPath), $content);
-            }
-        }
-
-        $blog->update(['content' => $content]);
+        $blog->update([
+            'title'   => $validated['title'],
+            'content' => $content,
+        ]);
 
         session()->forget(['pending_images', 'editing_blog_id']);
 
@@ -187,7 +191,7 @@ class BlogController extends Controller
         $title = $request->input('title');
         $author = $request->input('author');
 
-        $blogs = Blog::with('user')
+        $blogs = Blog::with(['user', 'project'])
             ->when($title, fn($q) => $q->where('title', 'like', "%{$title}%"))
             ->when($author, fn($q) => $q->whereHas('user', fn($u) => $u->where('name', 'like', "%{$author}%")))
             ->latest()
@@ -196,4 +200,55 @@ class BlogController extends Controller
         return view('dashboard.posts', compact('blogs', 'title', 'author'));
     }
 
+    /**
+     * Move staged temp images from public storage into permanent blog-images storage
+     * and rewrite temporary URLs inside the Markdown content.
+     */
+    protected function processPendingImages(Blog $blog, string $content, string $alt = 'autoloaded'): string
+    {
+        $disk = Storage::disk('public');
+
+        foreach (session('pending_images', []) as $tempPath) {
+            if (!$disk->exists($tempPath)) {
+                continue;
+            }
+
+            $filename = basename($tempPath);
+            $newPath = 'blog-images/' . $filename;
+
+            $disk->move($tempPath, $newPath);
+
+            Image::create([
+                'path'    => $newPath,
+                'alt'     => $alt,
+                'blog_id' => $blog->id,
+            ]);
+
+            $finalUrl = asset('storage/' . $newPath);
+
+            $content = str_replace(
+                [asset('storage/' . $tempPath), asset($tempPath)],
+                $finalUrl,
+                $content
+            );
+        }
+
+        return $content;
+    }
+
+    /**
+     * Check if the authenticated user can edit or delete a blog post.
+     */
+    protected function canModifyBlog(Blog $blog): bool
+    {
+        $user = auth()->user();
+
+        if (!$user) {
+            return false;
+        }
+
+        return $user->id === $blog->user_id
+            || $user->isAdmin()
+            || ($blog->project && $blog->project->owners->contains($user->id));
+    }
 }

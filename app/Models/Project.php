@@ -88,6 +88,22 @@ class Project extends Model
         return $this->hasMany(Mechanic::class, 'project_id');
     }
 
+    public function blogs()
+    {
+        return $this->hasMany(Blog::class);
+    }
+
+    public function canManagePosts(?User $user): bool
+    {
+        if (!$user) {
+            return false;
+        }
+
+        return $this->owners->contains($user->id)
+            || $this->editors->contains($user->id)
+            || $user->isAdmin();
+    }
+
     public function hirePositions(): HasMany
     {
         return $this->hasMany(HirePosition::class);
