@@ -121,9 +121,17 @@
                 </div>
             @endauth
 
-            <div>
-                <a href="{{ route('projects.create') }}" class="block w-full text-center px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">+ Create Project</a>
-            </div>
+            @auth
+            @if(Auth::user()->ownedProjects()->count() < 1)
+                <div>
+                    <a href="{{ route('projects.create') }}" 
+                        class="block w-full text-center px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm transition"
+                    >
+                        + Create Project
+                    </a>
+                </div>
+            @endif
+            @endauth
         </div>
     </div>
 
