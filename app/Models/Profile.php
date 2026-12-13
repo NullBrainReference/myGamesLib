@@ -16,6 +16,7 @@ class Profile extends Model
         'gender',
         'about_me',
         'location',
+        'steam_profile_url',
     ];
 
     public function user()

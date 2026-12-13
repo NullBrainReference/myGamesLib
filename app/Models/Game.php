@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class Game extends Model
 {
     use HasFactory;
-    //
+
     protected $table = 'games'; // Explicitly define table name
     protected $primaryKey = 'game_id'; // Define custom primary key
 
@@ -18,10 +18,12 @@ class Game extends Model
         'description',
         'img_src',
         'average_rating',
-        'ratings_count'
-    ]; // Fillable columns
+        'ratings_count',
+        'steam_app_id',
+    ];
 
     protected $casts = [
+        'steam_app_id' => 'integer',
         'average_rating' => 'float',
         'ratings_count' => 'integer'
     ];
@@ -72,6 +74,13 @@ class Game extends Model
     public function mechanics(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
     {
         return $this->belongsToMany(Mechanic::class, 'game_mechanic', 'game_id', 'mechanic_id');
+    }
+
+    public function getSteamUrlAttribute(): ?string
+    {
+        return $this->steam_app_id
+            ? "https://store.steampowered.com/app/{$this->steam_app_id}"
+            : null;
     }
 
 }

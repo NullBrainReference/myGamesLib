@@ -37,12 +37,25 @@ class ProfileController extends Controller
         $user = $request->user();
         $profile = $user->profile;
 
+        if ($request->filled('steam_profile_url')) {
+            $normalized = preg_replace('/^http:\/\//i', 'https://', trim($request->input('steam_profile_url')));
+            $request->merge(['steam_profile_url' => rtrim($normalized, '/')]);
+        }
+
         $data = $request->validate([
             'avatar' => 'nullable|image|max:2048',
             'birth_date' => 'nullable|date',
             'gender' => 'nullable|in:male,female,other',
             'about_me' => 'nullable|string|max:1000',
             'location' => 'nullable|string|max:255',
+            'steam_profile_url' => [
+                'nullable',
+                'string',
+                'max:255',
+                'regex:/^https:\/\/steamcommunity\.com\/(id\/[a-zA-Z0-9_-]{2,64}|profiles\/\d{17})$/',
+            ],
+        ], [
+            'steam_profile_url.regex' => 'Enter a valid Steam profile URL (https://steamcommunity.com/id/... or https://steamcommunity.com/profiles/...).',
         ]);
 
         if ($request->hasFile('avatar')) {
