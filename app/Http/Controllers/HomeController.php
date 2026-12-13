@@ -50,7 +50,9 @@ class HomeController extends Controller
             ->take(6)
             ->get();
 
-        return view('index', compact(
+        $view = Auth::check() ? 'index' : 'landing';
+
+        return view($view, compact(
             'latestGames',
             'popularThreads',
             'currentProject',
