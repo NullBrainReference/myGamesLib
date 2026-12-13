@@ -39,10 +39,19 @@
                 </form>
             </div>
 
-            <div class="col-12 col-md-auto d-flex align-items-center gap-3 justify-content-md-end">
+            <div class="col-12 col-md-auto d-flex align-items-center gap-2 justify-content-md-end">
                 @if(request('search'))
                     <a href="{{ route('dashboard.games') }}" class="text-sm text-gray-500 hover:text-gray-900 text-decoration-none">Clear Filters</a>
                 @endif
+
+                <a href="{{ route('dashboard.steam.import.form') }}"
+                class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-indigo-700 transition text-decoration-none">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+                    </svg>
+                    Import from Steam
+                </a>
+
                 <a href="{{ route('games.create') }}" class="btn btn-sm btn-success font-medium shadow-sm px-3 d-inline-flex align-items-center">
                     <svg class="h-4 w-4 me-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />

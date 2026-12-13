@@ -25,6 +25,7 @@ use App\Http\Controllers\HirePositionController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProjectInvitationController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\SteamImportController;
 
 Route::get('/profile', function () {
     return app(\App\Http\Controllers\ProfileController::class)->view(Auth::id());
@@ -146,6 +147,11 @@ Route::middleware('role.guard:admin')->prefix('admin/dashboard')->name('dashboar
     Route::post('/mechanics/process-batch', [MechanicController::class, 'processBatchMechanicApprovals'])
         ->name('mechanics.process-batch');
 
+
+    Route::get('/steam-import', [SteamImportController::class, 'showForm'])
+        ->name('steam.import.form');
+    Route::post('/steam-import', [SteamImportController::class, 'import'])
+        ->name('steam.import');
 
 });
 

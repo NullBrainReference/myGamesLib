@@ -106,6 +106,11 @@
 
                 <h3 class="h6 text-uppercase tracking-wider fw-bold text-gray-500 mb-2.5">Catalog Entry Overview Description</h3>
                 <p class="text-gray-700 leading-relaxed text-sm mb-0 style-textarea-rendered" style="white-space: pre-line;">{{ $game->description }}</p>
+                @if($game->steam_url)
+                    <a href="{{ $game->steam_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-dark btn-sm">
+                        View on Steam
+                    </a>
+                @endif
             </div>
 
             <div class="card border border-gray-200 shadow-sm bg-white rounded-lg p-4 mb-4 text-center">
