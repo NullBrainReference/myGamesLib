@@ -25,7 +25,7 @@
             <div class="mb-4">
                 <h3 class="text-xl font-bold text-gray-900">Plus Plan</h3>
                 <p class="text-xs text-gray-500 mt-1">Ideal for active creators & system modders</p>
-                <div class="mt-3 text-2xl font-black text-indigo-600">$4.99 <span class="text-xs text-gray-500 font-normal">/ month</span></div>
+                <div class="mt-3 text-2xl font-black text-indigo-600">7.999 ARS <span class="text-xs text-gray-500 font-normal">/ month</span></div>
             </div>
 
             <ul class="space-y-3 text-xs text-gray-600 mb-6 flex-grow">
@@ -47,7 +47,7 @@
                 <button type="submit" 
                         class="w-full py-2.5 px-4 rounded-lg font-bold text-xs text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-sm flex items-center justify-center gap-2 {{ $user->subscriptionPlan() === 'plus' ? 'opacity-50 cursor-not-allowed' : '' }}"
                         {{ $user->subscriptionPlan() === 'plus' ? 'disabled' : '' }}>
-                    <span>💳</span> {{ $user->subscriptionPlan() === 'plus' ? 'Active Plan' : 'Pay with MercadoPago ($4.99)' }}
+                    <span>💳</span> {{ $user->subscriptionPlan() === 'plus' ? 'Active Plan' : 'Pay with MercadoPago ($7.999 ARS)' }}
                 </button>
             </form>
         </div>
@@ -63,7 +63,7 @@
             <div class="mb-4">
                 <h3 class="text-xl font-bold text-gray-900">Enterprise Plan</h3>
                 <p class="text-xs text-gray-500 mt-1">For development studios & power contributors</p>
-                <div class="mt-3 text-2xl font-black text-emerald-600">$14.99 <span class="text-xs text-gray-500 font-normal">/ month</span></div>
+                <div class="mt-3 text-2xl font-black text-emerald-600">45.999 ARS<span class="text-xs text-gray-500 font-normal">/ month</span></div>
             </div>
 
             <ul class="space-y-3 text-xs text-gray-600 mb-6 flex-grow">
@@ -85,7 +85,7 @@
                 <button type="submit" 
                         class="w-full py-2.5 px-4 rounded-lg font-bold text-xs text-white bg-emerald-600 hover:bg-emerald-700 transition shadow-sm flex items-center justify-center gap-2 {{ $user->subscriptionPlan() === 'enterprise' ? 'opacity-50 cursor-not-allowed' : '' }}"
                         {{ $user->subscriptionPlan() === 'enterprise' ? 'disabled' : '' }}>
-                    <span>💳</span> {{ $user->subscriptionPlan() === 'enterprise' ? 'Active Plan' : 'Pay with MercadoPago ($14.99)' }}
+                    <span>💳</span> {{ $user->subscriptionPlan() === 'enterprise' ? 'Active Plan' : 'Pay with MercadoPago (45.999 ARS)' }}
                 </button>
             </form>
         </div>
