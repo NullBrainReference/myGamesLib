@@ -26,6 +26,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProjectInvitationController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\SteamImportController;
+use Illuminate\Support\Facades\Storage;
 
 Route::get('/profile', function () {
     return app(\App\Http\Controllers\ProfileController::class)->view(Auth::id());
@@ -355,6 +356,10 @@ Route::middleware(['auth'])->prefix('notifications')->name('notifications.')->gr
     Route::get('/{notification}/read', [NotificationController::class, 'readAndRedirect'])->name('read');
     Route::post('/mark-all-read', [NotificationController::class, 'markAllAsRead'])->name('mark-all-read');
 });
+
+Route::get('/storage/{path}', function (string $path) {
+    return redirect()->away(Storage::disk('public')->url($path), 302);
+})->where('path', '.*');
 
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
