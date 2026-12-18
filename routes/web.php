@@ -358,8 +358,22 @@ Route::middleware(['auth'])->prefix('notifications')->name('notifications.')->gr
 });
 
 Route::get('/storage/{path}', function (string $path) {
-    return redirect()->away(Storage::disk('public')->url($path), 302);
-})->where('path', '.*');
+    $path = ltrim($path, '/');
+
+    if (config('filesystems.disks.public.driver') === 'local') {
+        abort_unless(Storage::disk('public')->exists($path), 404);
+
+        return Storage::disk('public')->response($path);
+    }
+
+    $url = Storage::disk('public')->url($path);
+
+    if (str_starts_with($url, url('/storage/'))) {
+        abort(404);
+    }
+
+    return redirect()->away($url, 302);
+})->where('path', '.*')->name('storage.proxy');
 
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);
